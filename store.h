@@ -1,0 +1,37 @@
+#ifndef STORE_H
+#define STORE_H
+
+/*批次資訊*/
+typedef struct Batch
+{
+    int id,qty,cost;
+    struct Batch *next;
+}Batch;
+
+/*商品資訊*/
+typedef struct Product
+{
+    char id[16];
+    char name[32];
+    int price;
+    Batch *head;
+    Batch *tail;
+    struct Product *next;
+}Product;
+
+/*IMPORT：讀進貨檔*/
+void store_import(const char *filename);
+
+/*PRICE：設定商品售價 */
+void store_price(const char *pid, int price);   
+
+/*QUERY：詢問商品狀況*/
+void store_query(const char *pid);
+
+/*REPORT：商店庫存損益*/
+void store_report(void);
+
+/*釋放記憶體*/
+void store_free_all(void);  
+
+#endif

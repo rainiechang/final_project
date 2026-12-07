@@ -1,0 +1,14 @@
+# 編譯出來的程式
+*.exe
+inventory
+checker
+
+# checker 的測試工具和輸出
+checker.c
+tests/
+runs/
+
+# 助教提供的說明檔
+assignment.pdf
+README.md
+report_template.md

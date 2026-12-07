@@ -1,0 +1,193 @@
+#include "store.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+/*整間店的資料*/
+static Product *g_products=NULL;    /*商品串的開頭(沒東西)*/
+static int g_next_batch=1;  /*下一個要發出去的批號*/
+static int g_revenue=0; /*累積營收*/
+static int g_costog=0;  /*累積銷貨成本*/
+static int g_giftcost=0; /*累積禮贈品成本*/
+
+/*用商品編號找商品*/
+static Product *find_product(const char*id)
+{
+    Product *p=g_products;
+    while (p!=NULL)
+    {
+        if(strcmp(p->id,id)==0){
+            return p;
+        }
+        p=p->next;
+    }
+    return NULL;
+}
+
+/*新增一個商品*/
+static Product *add_product(const char *id,const char *name)
+{
+    /*要一個product大小的記憶體*/
+    Product *p=malloc(sizeof(Product));
+     /*沒借到就結束*/
+    if(p==NULL){
+        exit(1);
+    }
+    strcpy(p->id,id);
+    strcpy(p->name,name);
+    p->head=NULL;
+    p->next=NULL;
+    p->price=-1;
+    p->tail=NULL;
+    /*把p照順序放進商品列*/
+    if(g_products==NULL||strcmp(id,g_products->id)<0){  /*沒東西或p編號最小 p要放在第一個*/
+        p->next=g_products;
+        g_products=p;
+    }else{  /*p沒有要放在第一個*/
+        Product *prev=g_products;
+        while (prev->next!=NULL&&strcmp(prev->next->id,id)<0){
+            prev=prev->next;
+        }
+        p->next=prev->next;
+        prev->next=p;
+    }
+    return p;
+}
+
+/*幫商品新增一個批次*/
+static void add_batch(Product *p,int qty,int cost)
+{
+    /*要一個batch大小的記憶體*/
+    Batch *b=malloc(sizeof(Batch));
+    if(b==NULL){
+        exit(1);
+    }
+    b->id=g_next_batch;
+    g_next_batch++;
+    b->cost=cost;
+    b->qty=qty;
+    b->next=NULL;
+
+    /*把b放到他的商品列裡*/
+    if(p->tail==NULL){  /*都沒東西*/
+        p->head=b;
+    }else{              /*已經有東西*/
+        p->tail->next=b;
+    }
+    p->tail=b;
+}
+
+/*處理進貨檔的一句話*/
+static void import_line(char *line)
+{
+    char *a=strstr(line,"###");
+    char *b=strstr(line,"@@@");
+    char *c=strstr(line,"&&&");
+    *a='\0';
+    *b='\0';
+    char *id=line;
+    char *name=a+3;
+    int qty=atoi(b+3);
+    int cost=atoi(c+3);
+    Product *p=find_product(id);
+    if(p==NULL){
+        p=add_product(id,name);
+    }
+    add_batch(p,qty,cost);
+}
+
+/*IMPORT：讀進貨檔*/
+void store_import(const char *filename)
+{
+    /*打開檔案*/
+    FILE *fp=fopen(filename,"r");
+    if(fp==NULL){   /*找不到檔案*/
+        printf("ERR FILE_OPEN\n");
+        return;
+    }
+    char line[256];
+    int count=0;   /*這次有幾個批次*/ 
+    while (fgets(line,sizeof(line),fp))
+    {
+        if(strstr(line,"###")==NULL){
+            continue;
+        }
+        import_line(line);
+        count++;
+    }
+    fclose(fp);
+    printf("OK IMPORT %d\n",count);
+}
+
+/*PRICE：設定商品售價*/
+void store_price(const char *pid, int price)
+{
+    Product *p = find_product(pid);   
+    if (p == NULL) {                 
+        printf("ERR NO_PRODUCT\n");   
+        return;                       
+    }
+    p->price = price;                 
+    printf("OK PRICE %s %d\n", pid, price); 
+}
+
+/*QUERY：查詢一個商品*/
+void store_query(const char *pid)
+{
+    Product *p=find_product(pid);
+    if(p==NULL){
+        printf("ERR NO_PRODUCT\n");
+        return;
+    }
+    int stock=0;
+    Batch *b=p->head;
+    while (b!=NULL)
+    {
+        stock+=b->qty;
+        b=b->next;
+    }
+    if(p->price==-1){   /*如果還沒設定售價*/
+        printf("QUERY %s %s price=none stock=%d\n",p->id,p->name,stock);
+    }else{
+        printf("QUERY %s %s price=%d stock=%d\n",p->id,p->name,p->price,stock);
+    }
+    b=p->head;
+    while (b!=NULL)
+    {
+        printf("  #%d qty=%d cost=%d\n",b->id,b->qty,b->cost);
+        b=b->next;
+    }
+}
+
+/*REPORT：商品庫存損益*/
+void store_report(void)
+{
+    printf("REPORT\n");
+    Product *p=g_products;
+    while (p!=NULL)
+    {
+        int stock=0,value=0;
+        Batch *b=p->head;
+        while (b!=NULL)
+        {
+            stock+=b->qty;
+            value+=b->qty*b->cost;
+            b=b->next;
+        }
+        if(stock>0){
+            printf("  %s stock=%d value=%d\n",p->id,stock,value);
+        }
+        p=p->next;
+    }
+    printf("REVENUE %d\n",g_revenue);
+    printf("COGS %d\n",g_costog);
+    printf("GIFTCOST %d\n",g_giftcost);
+    printf("PROFIT %d\n",g_revenue-g_costog-g_giftcost);
+}
+ 
+
+/*釋放記憶體*/
+void store_free_all(void)
+{
+    
+}
