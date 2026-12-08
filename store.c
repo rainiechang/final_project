@@ -10,6 +10,40 @@ static int g_revenue=0; /*累積營收*/
 static int g_costog=0;  /*累積銷貨成本*/
 static int g_giftcost=0; /*累積禮贈品成本*/
 
+/*購物車*/
+#define MAX_CARTS 10
+#define MAX_ITEMS 100
+
+/*購物車裡的一項*/
+typedef struct 
+{
+    char pid[16];
+    int qty;
+}CartItem;
+
+/*一台購物車*/
+typedef struct 
+{
+    char id[16];
+    int open;
+    int n_items;
+    CartItem items[MAX_ITEMS];
+}Cart;
+
+/*十台購物車位置*/
+static Cart g_carts[MAX_CARTS];
+
+/*找一台開著的購物車*/
+static Cart *find_cart(const char *cid)
+{
+    for(int i=0;i<MAX_CARTS;i++){
+        if(g_carts[i].open&&strcmp(g_carts[i].id,cid)==0){
+            return &g_carts[i];
+        }
+    }
+    return NULL;
+}
+
 /*用商品編號找商品*/
 static Product *find_product(const char*id)
 {
@@ -117,6 +151,47 @@ void store_import(const char *filename)
     }
     fclose(fp);
     printf("OK IMPORT %d\n",count);
+}
+
+/*CART：建立空的購物車*/
+void store_cart(const char *cid)
+{
+    for(int i=0;i<MAX_CARTS;i++){
+        if(g_carts[i].open==0){
+            strcpy(g_carts[i].id,cid);
+            g_carts[i].open=1;
+            g_carts[i].n_items=0;
+            printf("OK CART %s\n",cid);
+            return;
+        }
+    }
+}
+
+/*ADD：把商品放到購物車*/
+void store_add(const char *cid,const char *pid,int qty)
+{
+    Cart *c=find_cart(cid);
+    if(c==NULL){
+        printf("ERR NO_CART\n");
+        return;
+    }
+    if(find_product(pid)==NULL){
+        printf("ERR NO_PRODUCT\n"); 
+        return;
+    }
+    /*車子裡有一樣的商品*/
+    for(int i=0;i<c->n_items;i++){
+        if(strcmp(c->items[i].pid,pid)==0){
+            c->items[i].qty+=qty;
+            printf("OK ADD %s %s %d\n",cid,pid,c->items[i].qty);
+            return;
+        }
+    }
+    /*車子裡沒有這個商品*/
+    strcpy(c->items[c->n_items].pid,pid);
+    c->items[c->n_items].qty=qty;
+    c->n_items++;
+    printf("OK ADD %s %s %d\n",cid,pid,qty);
 }
 
 /*PRICE：設定商品售價*/

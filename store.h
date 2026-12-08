@@ -22,6 +22,12 @@ typedef struct Product
 /*IMPORT：讀進貨檔*/
 void store_import(const char *filename);
 
+/*CART：建立空的購物車*/
+void store_cart(const char *cid);
+
+/*ADD：把商品放到購物車*/
+void store_add(const char *cid,const char *pid,int qty);
+
 /*PRICE：設定商品售價 */
 void store_price(const char *pid, int price);   
 

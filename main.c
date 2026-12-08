@@ -33,9 +33,18 @@ int main(void)
             sscanf(line,"%*s %15s",pid);
             store_query(pid);
         }else if (strcmp(cmd,"REPORT")==0){
-            store_report();git --version
+            store_report();
+        }else if (strcmp(cmd,"CART")==0){
+            char cid[16];
+            sscanf(line,"%*s %15s",cid);
+            store_cart(cid);
+        }else if(strcmp(cmd,"ADD")==0){
+            char cid[16];
+            char pid[16];
+            int qty;
+            sscanf(line,"%*s %15s %15s %d",cid,pid,&qty);
+            store_add(cid,pid,qty);
         }
-        
         
     }
 
