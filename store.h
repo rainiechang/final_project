@@ -40,6 +40,9 @@ void store_query(const char *pid);
 /*REPORT：商店庫存損益*/
 void store_report(void);
 
+/*PROMO：設定促銷*/
+void store_promo(const char *a,int n,const char *b,int p);
+
 /*釋放記憶體*/
 void store_free_all(void);  
 

@@ -9,6 +9,12 @@ static int g_next_batch=1;  /*下一個要發出去的批號*/
 static int g_revenue=0; /*累積營收*/
 static int g_costog=0;  /*累積銷貨成本*/
 static int g_giftcost=0; /*累積禮贈品成本*/
+/*促銷：買A至少N個，B就打P折*/
+static int g_has_promo=0;
+static char g_promo_a[16];
+static int g_promo_n=0;
+static char g_promo_b[16];
+static int g_promo_p=0;
 
 /*購物車*/
 #define MAX_CARTS 10
@@ -284,9 +290,18 @@ void store_checkout(const char *cid)
         int q=cart_qty(c,p->id);
         if(q>0){
             int percent=100;    /*折扣百分比*/
+
+            /*有折扣、商品是B、A有買N個，打折*/
+            if(g_has_promo&&strcmp(p->id,g_promo_b)==0&&cart_qty(c,g_promo_a)>=g_promo_n){
+                percent=g_promo_p;
+            }
             int subtotal=(p->price*q*percent+50)/100;
             total+=subtotal;
-            printf("  %s x%d @%d = %d\n",p->id,q,p->price,subtotal);
+            if (percent == 100) {
+                printf("  %s x%d @%d = %d\n",p->id,q,p->price,subtotal);
+            } else {
+                printf("  %s x%d @%d *%d%% = %d\n",p->id,q,p->price,percent,subtotal);
+            }
         }
         p=p->next;
     }
@@ -382,6 +397,16 @@ void store_report(void)
     printf("PROFIT %d\n",g_revenue-g_costog-g_giftcost);
 }
  
+/*PROMO：設定促銷*/
+void store_promo(const char *a,int n,const char *b,int p)
+{
+    strcpy(g_promo_a,a);
+    strcpy(g_promo_b,b);
+    g_promo_n=n;
+    g_promo_p=p;
+    g_has_promo=1;
+    printf("OK PROMO\n");
+}
 
 /*釋放記憶體*/
 void store_free_all(void)

@@ -48,6 +48,12 @@ int main(void)
             char cid[16];
             sscanf(line,"%*s %15s",cid);
             store_checkout(cid);
+        }else if(strcmp(cmd,"PROMO")==0){
+            char a[16];
+            char b[16];
+            int p,n;
+            sscanf(line,"%*s %15s %d %15s %d",a,&n,b,&p);
+            store_promo(a,n,b,p);
         }
         
     }
