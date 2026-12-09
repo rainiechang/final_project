@@ -44,6 +44,10 @@ int main(void)
             int qty;
             sscanf(line,"%*s %15s %15s %d",cid,pid,&qty);
             store_add(cid,pid,qty);
+        }else if(strcmp(cmd,"CHECKOUT")==0){
+            char cid[16];
+            sscanf(line,"%*s %15s",cid);
+            store_checkout(cid);
         }
         
     }

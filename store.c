@@ -194,6 +194,128 @@ void store_add(const char *cid,const char *pid,int qty)
     printf("OK ADD %s %s %d\n",cid,pid,qty);
 }
 
+/*算一個商品的所有批次的qty總和*/
+static int stock_of(Product *p)
+{
+    int stock=0;
+    Batch *b=p->head;
+    while (b!=NULL)
+    {
+        stock+=b->qty;
+        b=b->next;
+    }
+    return stock;
+}
+
+/*查購物車c裡，某個商品p要買幾個*/
+static int cart_qty(Cart *c,const char *pid)
+{
+    for (int i=0;i<c->n_items; i++)
+    {
+        if(strcmp(c->items[i].pid,pid)==0){
+            return c->items[i].qty;
+        }
+    }
+    return 0;
+}
+
+/*從商品P拿qty個*/
+static int take_fifo(Product *p,int qty)
+{
+    int cost=0;
+    while (qty>0)
+    {
+        Batch *b=p->head;
+        int take;
+        if(b->qty<qty){
+            take=b->qty;
+        }else{
+            take=qty;
+        }
+        b->qty-=take;
+        qty-=take;
+        cost+=b->cost*take;
+        if(b->qty==0){  /*那一批都被拿完了*/
+            p->head=b->next;
+            if(p->head==NULL){  /*刪掉的是最後一批*/
+                p->tail=NULL;
+            }   
+            free(b);
+        }
+    }
+    return cost;
+}
+
+/*CHECKOUT：結帳*/
+void store_checkout(const char *cid)
+{
+    /*找購物車，找到就關閉*/
+    Cart *c=find_cart(cid);
+    if(c==NULL){
+        printf("ERR NO_CART\n");
+        return;
+    }
+    c->open=0;
+
+    /*照商品編號查售價、庫存*/
+    Product *p=g_products;
+    while (p!=NULL)
+    {
+        int q=cart_qty(c,p->id);
+        if(q>0){
+            if(p->price==-1){
+                printf("ERR NO_PRICE\n");
+                return;
+            }
+            if(stock_of(p)<q){
+                printf("ERR INSUFFICIENT %s\n", p->id);
+                return;
+            }
+        }
+        p=p->next;
+    }
+    
+    /*算錢、印收據*/
+    printf("RECEIPT %s\n",cid);
+    int total=0;
+    p=g_products;
+    while (p!=NULL)
+    {
+        int q=cart_qty(c,p->id);
+        if(q>0){
+            int percent=100;    /*折扣百分比*/
+            int subtotal=(p->price*q*percent+50)/100;
+            total+=subtotal;
+            printf("  %s x%d @%d = %d\n",p->id,q,p->price,subtotal);
+        }
+        p=p->next;
+    }
+
+    /*扣庫存、算成本*/
+    int cost=0;
+    p=g_products;
+    while (p!=NULL)
+    {
+        int q=cart_qty(c,p->id);
+        if(q>0){
+            cost+=take_fifo(p,q);
+        }
+        p=p->next;
+    }
+    printf("TOTAL %d\n",total);
+    printf("COST %d\n",cost);
+    
+    /*贈品*/
+    int giftcost=0;
+    printf("GIFT none\n");
+
+    /*利潤*/
+    printf("PROFIT %d\n",total-cost-giftcost);
+    g_revenue+=total;
+    g_costog+=cost;
+    g_giftcost+=giftcost;
+}
+
 /*PRICE：設定商品售價*/
 void store_price(const char *pid, int price)
 {

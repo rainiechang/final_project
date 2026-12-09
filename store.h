@@ -28,6 +28,9 @@ void store_cart(const char *cid);
 /*ADD：把商品放到購物車*/
 void store_add(const char *cid,const char *pid,int qty);
 
+/*CHECKOUT：結帳*/
+void store_checkout(const char *cid);
+
 /*PRICE：設定商品售價 */
 void store_price(const char *pid, int price);   
 
