@@ -43,6 +43,12 @@ void store_report(void);
 /*PROMO：設定促銷*/
 void store_promo(const char *a,int n,const char *b,int p);
 
+/*SAVE：把所有資料寫進檔案*/
+void store_save(const char *filename);
+
+/*LOAD：從檔案讀資料*/
+void store_load(const char *filename);
+
 /*釋放記憶體*/
 void store_free_all(void);  
 

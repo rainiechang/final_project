@@ -54,6 +54,14 @@ int main(void)
             int p,n;
             sscanf(line,"%*s %15s %d %15s %d",a,&n,b,&p);
             store_promo(a,n,b,p);
+        }else if(strcmp(cmd,"SAVE")==0){
+            char filename[256];
+            sscanf(line,"%*s %255s",filename);
+            store_save(filename);
+        }else if(strcmp(cmd,"LOAD")==0){
+            char filename[256];
+            sscanf(line,"%*s %255s",filename);
+            store_load(filename);
         }
         
     }

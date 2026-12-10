@@ -440,8 +440,165 @@ void store_promo(const char *a,int n,const char *b,int p)
     printf("OK PROMO\n");
 }
 
+/*釋放商品跟批次的記憶體*/
+static void free_products(void)
+{
+    Product *p=g_products;
+    while (p!=NULL)
+    {
+        Batch *b=p->head;
+        while (b!=NULL)
+        {
+            Batch *next_b=b->next;
+            free(b);
+            b=next_b;
+        }
+        Product *next_p=p->next;
+        free(p);
+        p=next_p;
+    }
+    g_products=NULL;
+}
+
+/*SAVE：把所有資料寫進檔案*/
+void store_save(const char *filename)
+{
+    FILE *fp=fopen(filename,"w");
+    if(fp==NULL){
+        printf("ERR FILE_OPEN\n");
+        return;
+    }
+
+    /*數商品數、批號數*/
+    int n_products=0;
+    int n_batches=0;
+    Product *p=g_products;
+    while (p!=NULL)
+    {
+        n_products++;
+        Batch *b=p->head;
+        while (b!=NULL)
+        {
+            n_batches++;
+            b=b->next;
+        }
+        p=p->next;
+    }
+
+    /*寫下一個批號*/
+    fprintf(fp,"NEXT_BATCH %d\n",g_next_batch);
+
+    /*寫商品*/
+    fprintf(fp,"PRODUCTS %d\n",n_products);
+    p=g_products;
+    while (p!=NULL)
+    {
+        fprintf(fp,"%s %d\n",p->id,p->price);
+        fprintf(fp,"%s\n",p->name);
+        p=p->next;
+    }
+
+    /*寫促銷*/
+    fprintf(fp,"PROMO %d\n",g_has_promo);
+    if(g_has_promo){
+        fprintf(fp,"%s %d %s %d\n",g_promo_a,g_promo_n,g_promo_b,g_promo_p);
+    }
+
+    /*寫累計*/
+    fprintf(fp,"TOTALS %d %d %d\n",g_revenue,g_costog,g_giftcost);
+
+    /*寫批次*/
+    fprintf(fp,"BATCHES %d\n",n_batches);
+    p=g_products;
+    while (p!=NULL)
+    {
+        Batch *b=p->head;
+        while (b!=NULL)
+        {
+            fprintf(fp,"%s %d %d %d\n",p->id,b->id,b->qty,b->cost);
+            b=b->next;
+        }
+        p=p->next;
+    }
+    fclose(fp);
+    printf("OK SAVE\n");
+}
+
+/*把字串結尾的\n去掉*/
+static void remove_newline(char *s)
+{
+    s[strcspn(s,"\r\n")]='\0';
+}
+
+/*LOAD：從檔案讀資料*/
+void store_load(const char *filename)
+{
+    FILE *fp=fopen(filename,"r");
+    if(fp==NULL){
+        printf("ERR FILE_OPEN\n");
+        return;
+    }
+    free_products();
+    char line[256];
+    int n;      /*有幾筆的數量(商品數、批次數)*/
+    int saved_next;     /*檔案紀錄的下一筆批號*/
+
+    /*NEXT_BATCH*/
+    fgets(line,sizeof(line),fp);
+    sscanf(line,"%*s %d",&saved_next);
+
+    /*PRODUCTS*/
+    fgets(line,sizeof(line),fp);
+    sscanf(line,"%*s %d",&n);
+    for(int i=0;i<n;i++){
+        char id[16];
+        int price;
+        fgets(line,sizeof(line),fp);
+        sscanf(line,"%15s %d",id,&price);
+        char name[256];
+        fgets(name,sizeof(name),fp);
+        remove_newline(name);
+        Product *p=add_product(id,name);
+        p->price=price;
+    }
+
+    /*PROMO*/
+    fgets(line,sizeof(line),fp);
+    sscanf(line,"%*s %d",&g_has_promo);
+    if(g_has_promo){
+        fgets(line,sizeof(line),fp);
+        sscanf(line,"%15s %d %15s %d",g_promo_a,&g_promo_n,g_promo_b,&g_promo_p);
+    }
+
+    /*TOTAL*/
+    fgets(line,sizeof(line),fp);
+    sscanf(line,"%*s %d %d %d",&g_revenue,&g_costog,&g_giftcost);
+
+    /*BATCHES*/
+    fgets(line,sizeof(line),fp);
+    sscanf(line,"%*s %d",&n);   /*批次數量*/
+    for(int i=0;i<n;i++){
+        char id[16];
+        int bid,qty,cost;
+        fgets(line,sizeof(line),fp);
+        sscanf(line,"%15s %d %d %d",id,&bid,&qty,&cost);
+        g_next_batch=bid;   /*讓add_batch用這個批號*/
+        add_batch(find_product(id),qty,cost);   /*找商品，把批次接在尾*/
+    }
+    g_next_batch=saved_next;    /*設NEXT_BATCH讀到的值*/
+
+    fclose(fp);
+
+    /*所有購物車關閉*/
+    for(int i=0;i<MAX_CARTS;i++){
+        g_carts[i].open=0;
+    }
+
+    printf("OK LOAD\n");
+}
+
 /*釋放記憶體*/
 void store_free_all(void)
 {
-    
+    free_products();    /*QUIT時釋放*/
 }
