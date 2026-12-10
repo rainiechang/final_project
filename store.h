@@ -5,7 +5,7 @@
 typedef struct Batch
 {
     int id,qty,cost;
-    struct Batch *next;
+    struct Batch *next;     /*同商品的下一個批次*/
 }Batch;
 
 /*商品資訊*/
@@ -14,9 +14,9 @@ typedef struct Product
     char id[16];
     char name[32];
     int price;
-    Batch *head;
-    Batch *tail;
-    struct Product *next;
+    Batch *head;       /*最舊的批次*/
+    Batch *tail;       /*最新的批次*/
+    struct Product *next;       /*下一個商品(按編號排序)*/
 }Product;
 
 /*IMPORT：讀進貨檔*/

@@ -31,13 +31,13 @@ typedef struct
 typedef struct 
 {
     char id[16];
-    int open;
+    int open;       /*購物車是否開啟*/
     int n_items;
-    CartItem items[MAX_ITEMS];
+    CartItem items[MAX_ITEMS];  /*MAX_ITEMS=100*/
 }Cart;
 
 /*十台購物車位置*/
-static Cart g_carts[MAX_CARTS];
+static Cart g_carts[MAX_CARTS];     /*MAX_CARTS=10*/
 
 /*找一台開著的購物車*/
 static Cart *find_cart(const char *cid)
