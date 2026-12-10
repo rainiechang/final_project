@@ -320,9 +320,41 @@ void store_checkout(const char *cid)
     printf("TOTAL %d\n",total);
     printf("COST %d\n",cost);
     
-    /*贈品*/
+    /*贈品：滿1000送1個*/
+    int want=total/1000;
+    int given=0;
     int giftcost=0;
-    printf("GIFT none\n");
+    while (given<want)
+    {
+        Product *best=NULL;     /*目前最適合送的商品*/
+        int best_diff=0;    /*售價-最舊批次成本*/
+        p=g_products;
+        while (p!=NULL)
+        {
+            if(p->price!=-1&&p->head!=NULL){
+                int diff=p->price-p->head->cost;
+                if(best==NULL||diff<best_diff){
+                    best=p;
+                    best_diff=diff;
+                }
+            }
+            p=p->next;
+        }
+        if(best==NULL){     /*沒有商品可以送*/
+            break;
+        }
+        int gift_cost=take_fifo(best,1);
+        giftcost+=gift_cost;
+        given++;
+        printf("GIFT %s @%d\n",best->id,gift_cost);
+    }
+    if(given==0){   /*都沒送*/
+        printf("GIFT none\n");
+    }
+    if(given<want){     /*少送*/
+        printf("GIFT_SHORT %d\n",want-given);
+    }
+    
 
     /*利潤*/
     printf("PROFIT %d\n",total-cost-giftcost);
